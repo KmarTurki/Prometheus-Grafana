@@ -1,0 +1,93 @@
+# API des cours : un Deployment (les pods) et un Service (le nom DNS « strapi »)
+apiVersion: v1
+kind: Service
+metadata:
+  name: strapi
+spec:
+  selector:
+    app: strapi
+  ports:
+    - port: 1337
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: strapi
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: strapi
+  template:
+    metadata:
+      labels:
+        app: strapi
+    spec:
+      containers:
+        - name: strapi
+          image: cours-strapi
+          ports:
+            - containerPort: 1337
+          env:
+            - name: HOST
+              value: 0.0.0.0
+            - name: PORT
+              value: "1337"
+            - name: DATABASE_CLIENT
+              value: postgres
+            - name: DATABASE_HOST
+              value: postgres
+            - name: DATABASE_PORT
+              value: "5432"
+            - name: DATABASE_NAME
+              value: strapi
+            - name: DATABASE_USERNAME
+              value: strapi
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cours-secrets
+                  key: postgres-password
+            - name: APP_KEYS
+              valueFrom:
+                secretKeyRef:
+                  name: cours-secrets
+                  key: strapi-app-keys
+            - name: API_TOKEN_SALT
+              valueFrom:
+                secretKeyRef:
+                  name: cours-secrets
+                  key: strapi-api-token-salt
+            - name: ADMIN_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cours-secrets
+                  key: strapi-admin-jwt-secret
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cours-secrets
+                  key: strapi-jwt-secret
+            - name: TRANSFER_TOKEN_SALT
+              valueFrom:
+                secretKeyRef:
+                  name: cours-secrets
+                  key: strapi-transfer-token-salt
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cours-secrets
+                  key: strapi-encryption-key
+          # Prêt = Strapi répond sur /_health ; tant que ce n'est pas le cas, le Service ne lui envoie rien
+          readinessProbe:
+            httpGet:
+              path: /_health
+              port: 1337
+            initialDelaySeconds: 20
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              memory: 1Gi
